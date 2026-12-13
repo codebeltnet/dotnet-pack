@@ -38,7 +38,13 @@ runs:
               echo "Packed '$file'"
             done
         fi
-        package_ids="$(cat "$inventory"/*.txt 2>/dev/null | tr -d '\r' | sort -f -u | paste -sd, -)"
+        # A scope without packable projects writes no inventory files, and an unmatched glob must not fail the step.
+        shopt -s nullglob
+        inventory_files=("$inventory"/*.txt)
+        package_ids=""
+        if [ ${#inventory_files[@]} -gt 0 ]; then
+          package_ids="$(cat "${inventory_files[@]}" | tr -d '\r' | sort -f -u | paste -sd, -)"
+        fi
         rm -rf "${inventory:?}"
         echo "Packable NuGet package IDs: ${package_ids:-none}"
         echo "package-ids=$package_ids" >> "$GITHUB_OUTPUT"
