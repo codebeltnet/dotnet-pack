@@ -1,0 +1,74 @@
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  package-ids:
+    name: Package IDs (${{ matrix.os }}, ${{ matrix.configuration }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        configuration: [Debug, Release]
+        include:
+          # Delta is packable only in Release; the solution excludes Epsilon from the Release build.
+          - configuration: Debug
+            expected: Codebelt.Pack.Fixture.Beta,Codebelt.Pack.Fixture.Epsilon,Codebelt.Pack.Fixture.Renamed
+          - configuration: Release
+            expected: Codebelt.Pack.Fixture.Beta,Codebelt.Pack.Fixture.Delta,Codebelt.Pack.Fixture.Renamed
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install .NET
+        uses: codebeltnet/install-dotnet@v3
+      - name: Build the fixture solution
+        run: dotnet build tests/Fixture/Fixture.slnx --configuration ${{ matrix.configuration }}
+      - id: pack
+        name: Pack
+        uses: ./
+        with:
+          configuration: ${{ matrix.configuration }}
+          projects: tests/Fixture/Fixture.slnx
+      - name: Verify the package IDs match the expectation and the produced packages
+        shell: pwsh
+        env:
+          ACTUAL: ${{ steps.pack.outputs.package-ids }}
+          EXPECTED: ${{ matrix.expected }}
+        run: |
+          $produced = (Get-ChildItem "$env:RUNNER_TEMP/.nuget/*.nupkg" | ForEach-Object { $_.Name -replace '\.1\.0\.0\.nupkg$' } | Sort-Object) -join ','
+          if ($env:ACTUAL -ne $env:EXPECTED -or $env:ACTUAL -ne $produced) {
+            throw "Expected '$env:EXPECTED'; the output was '$env:ACTUAL' and the produced packages were '$produced'."
+          }
+
+  solution-changes:
+    name: Package IDs follow solution changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install .NET
+        uses: codebeltnet/install-dotnet@v3
+      - name: Add, remove and rename packable projects in the working directory
+        shell: pwsh
+        run: |
+          Copy-Item tests/Fixture/* . -Recurse
+          dotnet sln Fixture.slnx remove Beta/Beta.csproj
+          (Get-Content Alpha/Alpha.csproj -Raw).Replace('Codebelt.Pack.Fixture.Renamed', 'Codebelt.Pack.Fixture.RenamedAgain') | Set-Content Alpha/Alpha.csproj
+          New-Item -ItemType Directory Zeta | Out-Null
+          Copy-Item Delta/Delta.csproj Zeta/Zeta.csproj
+          dotnet sln Fixture.slnx add Zeta/Zeta.csproj
+          dotnet build Fixture.slnx --configuration Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - id: pack
+        name: Pack the solution in the working directory
+        uses: ./
+      - name: Verify the package IDs follow the solution without a separate inventory
+        shell: pwsh
+        env:
+          ACTUAL: ${{ steps.pack.outputs.package-ids }}
+        run: |
+          $expected = 'Codebelt.Pack.Fixture.Delta,Codebelt.Pack.Fixture.RenamedAgain,Codebelt.Pack.Fixture.Zeta'
+          if ($env:ACTUAL -ne $expected) { throw "Expected '$expected', got '$env:ACTUAL'." }
