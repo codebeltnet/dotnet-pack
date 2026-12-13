@@ -28,12 +28,12 @@ runs:
           dotnet msbuild "$@" -nologo -verbosity:quiet -target:CodebeltPackageIds -property:Configuration=${{ inputs.configuration }} "-property:CodebeltPackageIdsDirectory=$inventory" "-property:CustomAfterMicrosoftCommonTargets=${{ github.action_path }}/package-ids.targets" "-property:CustomAfterMicrosoftCommonCrossTargetingTargets=${{ github.action_path }}/package-ids.targets"
         }
         if [ "${{ inputs.projects }}" == "" ]; then
-            dotnet pack --configuration ${{ inputs.configuration }} --verbosity ${{ inputs.verbosity-level }} --no-build --output ${{ runner.temp }}/.nuget
+            dotnet pack --configuration ${{ inputs.configuration }} --verbosity ${{ inputs.verbosity-level }} --no-build --output "${{ runner.temp }}/.nuget"
             resolve_package_ids
         else
             shopt -s globstar extglob
             for file in ${{ inputs.projects }}; do
-              dotnet pack $file --configuration ${{ inputs.configuration }} --verbosity ${{ inputs.verbosity-level }} --no-build --output ${{ runner.temp }}/.nuget
+              dotnet pack $file --configuration ${{ inputs.configuration }} --verbosity ${{ inputs.verbosity-level }} --no-build --output "${{ runner.temp }}/.nuget"
               resolve_package_ids $file
               echo "Packed '$file'"
             done
