@@ -34,7 +34,13 @@ with:
 
 ### Outputs
 
-This action has no outputs.
+```yaml
+outputs:
+  # Comma-separated NuGet package IDs of the projects that are packable in the pack scope.
+  package-ids:
+```
+
+`package-ids` is resolved by MSBuild for the same projects and configuration that are packed, including `Directory.Build.props`, `Directory.Build.targets`, conditional properties and the solution configuration, so it lists every package the pack is expected to produce without reading the produced packages. Adding, removing or renaming a packable project changes it without any separate package list.
 
 ### Reusable Workflow
 
@@ -47,6 +53,16 @@ A complementary [jobs-dotnet-pack](https://github.com/codebeltnet/jobs-dotnet-pa
 ```yaml
 - name: Pack for Release
   uses: codebeltnet/dotnet-pack@v3
+```
+
+### Pack and resolve the expected package IDs
+
+```yaml
+- id: pack
+  name: Pack for Release
+  uses: codebeltnet/dotnet-pack@v3
+- name: Show the expected package IDs
+  run: echo "${{ steps.pack.outputs.package-ids }}"
 ```
 
 ## Caller workflows to showcase the Codebelt experience

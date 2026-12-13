@@ -1,0 +1,6 @@
+<Project>
+  <!-- Imported only by the inventory evaluation: writes the PackageId of every project that is packable in the evaluated configuration. -->
+  <Target Name="CodebeltPackageIds">
+    <WriteLinesToFile Condition="'$(IsPackable)' == 'true'" File="$(CodebeltPackageIdsDirectory)/$([System.Guid]::NewGuid()).txt" Lines="$(PackageId)" />
+  </Target>
+</Project>

@@ -1,0 +1,12 @@
+<Project>
+  <!-- Pack fixture: package IDs default to Codebelt.Pack.Fixture.<project>, and Delta only packs in Release. -->
+  <PropertyGroup>
+    <PackageId>Codebelt.Pack.Fixture.$(MSBuildProjectName)</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>Codebelt</Authors>
+    <Description>Fixture package for the dotnet-pack tests.</Description>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Delta' and '$(Configuration)' != 'Release'">
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

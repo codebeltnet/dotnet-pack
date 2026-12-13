@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Alpha/Alpha.csproj" />
+  <Project Path="Beta/Beta.csproj" />
+  <Project Path="Delta/Delta.csproj" />
+  <Project Path="Epsilon/Epsilon.csproj">
+    <Build Solution="Release|*" Project="false" />
+  </Project>
+  <Project Path="Gamma/Gamma.csproj" />
+</Solution>
