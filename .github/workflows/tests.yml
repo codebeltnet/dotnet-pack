@@ -43,6 +43,29 @@ jobs:
             throw "Expected '$env:EXPECTED'; the output was '$env:ACTUAL' and the produced packages were '$produced'."
           }
 
+  no-packable-projects:
+    name: No packable projects in scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install .NET
+        uses: codebeltnet/install-dotnet@v3
+      - name: Build a project that is not packable
+        run: dotnet build tests/Fixture/Gamma/Gamma.csproj --configuration Release
+      - id: pack
+        name: Pack only the project that is not packable
+        uses: ./
+        with:
+          projects: tests/Fixture/Gamma/Gamma.csproj
+      - name: Verify the package IDs output is empty
+        shell: pwsh
+        env:
+          ACTUAL: ${{ steps.pack.outputs.package-ids }}
+        run: |
+          $produced = @(Get-ChildItem "$env:RUNNER_TEMP/.nuget" -Filter '*.nupkg' -ErrorAction SilentlyContinue)
+          if ($env:ACTUAL -ne '' -or $produced.Count) { throw "Expected no package IDs and no packages; the output was '$env:ACTUAL' with $($produced.Count) package(s)." }
+
   solution-changes:
     name: Package IDs follow solution changes
     runs-on: ubuntu-latest
